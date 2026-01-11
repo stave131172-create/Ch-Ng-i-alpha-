@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Chữ & Người</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f5f6fa;
+  color: #2f3640;
+}
+
+header {
+  background: #ffffff;
+  padding: 20px;
+  text-align: center;
+  font-size: 26px;
+  font-weight: bold;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.container {
+  max-width: 800px;
+  margin: 30px auto;
+  padding: 15px;
+}
+
+.card {
+  background: white;
+  border-radius: 12px;
+  padding: 15px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+input, select, textarea, button {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 15px;
+  transition: 0.2s;
+}
+
+input:hover, select:hover, textarea:hover {
+  box-shadow: 0 0 0 2px rgba(0,123,255,0.15);
+}
+
+button {
+  background: #4b7bec;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #3867d6;
+}
+
+.post {
+  margin-top: 15px;
+}
+
+.meta {
+  font-size: 13px;
+  color: gray;
+}
+
+.actions {
+  margin-top: 10px;
+}
+
+.actions span {
+  cursor: pointer;
+  margin-right: 15px;
+}
+</style>
+</head>
+
+<body>
+
+<header>📖 Chữ & Người</header>
+
+<div class="container">
+
+<div class="card">
+  <h3>✍️ Đăng bài</h3>
+  <input id="nickname" placeholder="Biệt danh">
+  <select id="category">
+    <option>Nghị luận xã hội</option>
+    <option>Nghị luận văn học</option>
+    <option>Phân tích thơ</option>
+    <option>Cảm nhận</option>
+  </select>
+  <input id="title" placeholder="Tiêu đề">
+  <textarea id="content" rows="4" placeholder="Nội dung bài viết..."></textarea>
+  <button onclick="addPost()">Đăng bài</button>
+</div>
+
+<div id="posts"></div>
+
+</div>
+
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBFmp2a6apHyEqKHuVhj4rctY-PIWSdaDQ",
+  authDomain: "chu-va-nguoi-beta.firebaseapp.com",
+  projectId: "chu-va-nguoi-beta",
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const postsRef = collection(db, "posts");
+
+window.addPost = async () => {
+  const nickname = document.getElementById("nickname").value.trim();
+  const category = document.getElementById("category").value;
+  const title = document.getElementById("title").value.trim();
+  const content = document.getElementById("content").value.trim();
+
+  if (!nickname || !title || !content) {
+    alert("Điền đầy đủ nha 😭");
+    return;
+  }
+
+  await addDoc(postsRef, {
+    nickname,
+    category,
+    title,
+    content,
+    likes: [],
+    comments: [],
+    time: Date.now()
+  });
+
+  document.getElementById("title").value = "";
+  document.getElementById("content").value = "";
+};
+
+onSnapshot(postsRef, snap => {
+  const div = document.getElementById("posts");
+  div.innerHTML = "";
+
+  snap.forEach(docSnap => {
+    const d = docSnap.data();
+    const user = localStorage.getItem("user") || (localStorage.setItem("user", Math.random().toString(36)), localStorage.getItem("user"));
+
+    const liked = d.likes.includes(user);
+
+    div.innerHTML += `
+      <div class="card post">
+        <b>${d.title}</b>
+        <div class="meta">${d.nickname} · ${d.category}</div>
+        <p>${d.content}</p>
+        <div class="actions">
+          <span onclick="toggleLike('${docSnap.id}', ${liked})">
+            ❤️ ${d.likes.length}
+          </span>
+        </div>
+      </div>
+    `;
+  });
+});
+
+window.toggleLike = async (id, liked) => {
+  const user = localStorage.getItem("user");
+  const ref = doc(db, "posts", id);
+
+  await updateDoc(ref, {
+    likes: liked ? arrayRemove(user) : arrayUnion(user)
+  });
+};
+</script>
+
+</body>
+</html>
+
+
